@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shipment Management Form</title>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+  <script src="https://login2explore.com/jpdb/resources/js/0.0.4/jpdb-commons.js"></script>
+
+  <style>
+    body {
+      background-color: #f0f2f5;
+      font-family: Arial, sans-serif;
+    }
+    .form-wrapper {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px 40px;
+      margin-top: 40px;
+      margin-bottom: 40px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h2 { color: #2c3e50; margin-bottom: 5px; }
+    .form-control {
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      height: 42px;
+    }
+    .form-control:focus {
+      border-color: #3498db;
+      box-shadow: 0 0 5px rgba(52,152,219,0.3);
+    }
+    textarea.form-control { height: auto; }
+    .form-control:disabled { background-color: #f5f5f5; cursor: not-allowed; }
+    .btn { border-radius: 4px; padding: 8px 24px; font-size: 14px; }
+    .btn-primary { background-color: #3498db; border-color: #2980b9; }
+    .btn-success { background-color: #27ae60; border-color: #219a52; }
+    .btn-warning { background-color: #e67e22; border-color: #d35400; color: #fff; }
+    .btn-danger  { background-color: #e74c3c; border-color: #c0392b; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; color: #fff !important; }
+    label { color: #555; font-weight: 600; margin-bottom: 6px; display: block; }
+    .form-group { margin-bottom: 18px; }
+    .section-title {
+      font-size: 12px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 20px 0 10px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+    .btn-row {
+      margin-top: 25px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-row .btn { width: 120px; }
+  </style>
+</head>
+<body>
+
+<div class="container" style="max-width: 750px;">
+  <div class="form-wrapper">
+
+    <h2 class="text-center">Shipment Management Form</h2>
+    <hr style="margin-top:0;">
+
+    <form id="shipmentForm" autocomplete="off">
+
+      <div class="form-group">
+        <label for="shipmentNo">Shipment No. <span style="color:red;">*</span></label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" class="form-control" id="shipmentNo" placeholder="e.g. SHP-001" style="flex:1;">
+          <button type="button" class="btn btn-primary" id="btnCheck" onclick="chkShipNo()">Check</button>
+        </div>
+      </div>
+
+      <p class="section-title">Shipment Details</p>
+
+      <div class="form-group">
+        <label for="description">Description <span style="color:red;">*</span></label>
+        <textarea class="form-control" id="description" rows="3" placeholder="Enter shipment description" disabled style="height:auto; padding-top:10px;"></textarea>
+      </div>
+
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label for="source">Source <span style="color:red;">*</span></label>
+            <input type="text" class="form-control" id="source" placeholder="e.g. Mumbai" disabled>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label for="destination">Destination <span style="color:red;">*</span></label>
+            <input type="text" class="form-control" id="destination" placeholder="e.g. Chennai" disabled>
+          </div>
+        </div>
+      </div>
+
+      <p class="section-title">Dates</p>
+
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label for="shippingDate">Shipping Date <span style="color:red;">*</span></label>
+            <input type="date" class="form-control" id="shippingDate" disabled>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label for="expDelivery">Expected Delivery Date <span style="color:red;">*</span></label>
+            <input type="date" class="form-control" id="expDelivery" disabled>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-success" id="btnSave"   onclick="saveRec()"   disabled>Save</button>
+        <button type="button" class="btn btn-warning" id="btnUpdate" onclick="updRec()" disabled>Update</button>
+        <button type="button" class="btn btn-danger"  id="btnReset"  onclick="resetForm()"   disabled>Reset</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script>
+
+  var TOKEN = "90935214|-31949242152944358|90958777";
+  var DB_NAME = "DELIVERY-DB", REL_NAME = "SHIPMENT-TABLE";
+  var JPDB_URL = "http://api.login2explore.com:5577";
+  var recNo = -1;
+
+  function disableFields() {
+    $("#description").prop("disabled", true);
+    $("#source").prop("disabled", true);
+    $("#destination").prop("disabled", true);
+    $("#shippingDate").prop("disabled", true);
+    $("#expDelivery").prop("disabled", true);
+  }
+
+  function enableFields() {
+    $("#description").prop("disabled", false);
+    $("#source").prop("disabled", false);
+    $("#destination").prop("disabled", false);
+    $("#shippingDate").prop("disabled", false);
+    $("#expDelivery").prop("disabled", false);
+  }
+
+  function resetForm() {
+    recNo = -1;
+    $("#shipmentForm")[0].reset();
+    $("#shipmentNo").prop("disabled", false);
+    $("#btnCheck").show();
+    disableFields();
+    // disable all buttons
+    $("#btnSave").prop("disabled", true);
+    $("#btnUpdate").prop("disabled", true);
+    $("#btnReset").prop("disabled", true);
+    $("#shipmentNo").focus();
+  }
+
+  function getData() {
+    var data = {
+      "Shipment-No" : $("#shipmentNo").val().trim(),
+      "Description" : $("#description").val().trim(),
+      "Source" : $("#source").val().trim(),
+      "Destination" : $("#destination").val().trim(),
+      "Shipping-Date" : $("#shippingDate").val(),
+      "Expected-Delivery-Date" : $("#expDelivery").val()
+    };
+    return data;
+  }
+
+  function FillForm(rec) {
+    $("#description").val(rec["Description"]);
+    $("#source").val(rec["Source"]);
+    $("#destination").val(rec["Destination"]);
+    $("#shippingDate").val(rec["Shipping-Date"]);
+    $("#expDelivery").val(rec["Expected-Delivery-Date"]);
+  }
+
+  // validate before save/update
+  function validate() {
+    if ($("#shipmentNo").val().trim() == "") {
+      alert("Shipment No. is required");
+      $("#shipmentNo").focus();
+      return false;
+    }
+    if ($("#description").val().trim() == "") {
+      alert("Please enter Description");
+      return false;
+    }
+    if ($("#source").val() == "" || $("#destination").val() == "") {
+      alert("Source and Destination required");
+      return false;
+    }
+    if ($("#shippingDate").val() == "") {
+      alert("Enter Shipping Date");
+      return false;
+    }
+    if ($("#expDelivery").val() == "") {
+      alert("Enter Expected Delivery Date");
+      return false;
+    }
+    return true;
+  }
+
+  function chkShipNo() {
+    var shipNo = $("#shipmentNo").val().trim();
+    if (shipNo == "") {
+      alert("Please enter a Shipment No.");
+      return;
+    }
+
+    var req = createGET_BY_KEYRequest(TOKEN, DB_NAME, REL_NAME, JSON.stringify({"Shipment-No": shipNo}));
+    jQuery.ajaxSetup({async: false});
+    var res = executeCommandAtGivenBaseUrl(req, JPDB_URL, "/api/irl/");
+    jQuery.ajaxSetup({async: true});
+
+    console.log(res);
+
+    var jsonRes = JSON.parse(res);
+
+    if (jsonRes.status == 400) {
+      //new record
+      $("#btnCheck").hide();
+      enableFields();
+      $("#btnSave").prop("disabled", false);
+      $("#btnReset").prop("disabled", false);
+      $("#description").focus();
+    } else if (jsonRes.status == 200) {
+      recNo = jsonRes.data.rec_no;
+      FillForm(jsonRes.data.record);
+      $("#shipmentNo").prop("disabled", true);
+      $("#btnCheck").hide();
+      enableFields();
+      $("#btnUpdate").prop("disabled", false);
+      $("#btnReset").prop("disabled", false);
+      $("#description").focus();
+    }
+  }
+
+  $("#shipmentNo").keydown(function(e) {
+    if (e.key == "Enter") chkShipNo();
+  });
+
+  function saveRec() {
+    if (!validate()) return;
+
+    var req = createPUTRequest(TOKEN, JSON.stringify(getData()), DB_NAME, REL_NAME);
+    jQuery.ajaxSetup({async: false});
+    var res = executeCommandAtGivenBaseUrl(req, JPDB_URL, "/api/iml/");
+    jQuery.ajaxSetup({async: true});
+
+    var jsonRes = JSON.parse(res);
+    if (jsonRes.status == 200) {
+      alert("Saved!");
+      resetForm();
+    } else {
+      alert("Error: " + jsonRes.message);
+    }
+  }
+
+  function updRec() {
+    if (!validate()) return;
+
+    var req = createUPDATERecordRequest(TOKEN, JSON.stringify(getData()), DB_NAME, REL_NAME, String(recNo));
+    jQuery.ajaxSetup({async: false});
+    var res = executeCommandAtGivenBaseUrl(req, JPDB_URL, "/api/iml/");
+    jQuery.ajaxSetup({async: true});
+
+    var jsonRes = JSON.parse(res);
+    if (jsonRes.status == 200) {
+      alert("Updated successfully");
+      resetForm();
+    } else {
+      alert("Error: " + jsonRes.message);
+    }
+  }
+
+  $(document).ready(function() {
+    resetForm();
+  });
+
+</script>
+
+</body>
+</html>
